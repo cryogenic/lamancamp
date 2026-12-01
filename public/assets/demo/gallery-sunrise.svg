@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6c98a"/><stop offset=".55" stop-color="#e8a56c"/><stop offset="1" stop-color="#9bb7b0"/>
+    </linearGradient>
+    <linearGradient id="hill1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6f8b78"/><stop offset="1" stop-color="#3f5d50"/>
+    </linearGradient>
+    <linearGradient id="hill2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f5d50"/><stop offset="1" stop-color="#203a32"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#sky)"/>
+  <circle cx="850" cy="300" r="92" fill="#fff3cf" opacity=".92"/>
+  <circle cx="850" cy="300" r="140" fill="#fff3cf" opacity=".14"/>
+  <path d="M0 470 Q220 350 460 470 T900 450 T1200 470 V800 H0Z" fill="url(#hill1)"/>
+  <path d="M0 570 Q260 450 540 570 T980 550 T1200 560 V800 H0Z" fill="url(#hill2)"/>
+  <path d="M0 680 Q300 610 620 680 T1200 660 V800 H0Z" fill="#1b3129"/>
+  <g transform="translate(360 610)">
+    <path d="M0 90 L70 -20 L140 90Z" fill="#c09030"/>
+    <path d="M25 90 L70 20 L115 90Z" fill="#204060" opacity=".85"/>
+    <path d="M40 90 L70 48 L100 90Z" fill="#e8c87a"/>
+    <rect x="58" y="90" width="24" height="40" fill="#2b2b2b"/>
+  </g>
+  <g transform="translate(610 640)">
+    <path d="M0 70 L50 -10 L100 70Z" fill="#d7a844"/>
+    <path d="M18 70 L50 25 L82 70Z" fill="#204060" opacity=".85"/>
+  </g>
+  <g transform="translate(180 690)" fill="#f0b349" opacity=".9">
+    <path d="M0 40 Q-18 10 0 -20 Q18 10 0 40Z"/>
+    <path d="M18 32 Q2 6 18 -18 Q34 6 18 32Z"/>
+  </g>
+  <text x="60" y="90" font-family="Arial,sans-serif" font-size="30" font-weight="700" fill="#fff" opacity=".85">Pagi di Bukit Cempaka</text>
+</svg>
