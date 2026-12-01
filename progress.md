@@ -164,4 +164,8 @@ Rekod setiap langkah pembangunan. Format: `[YYYY-MM-DD HH:MM] status — ringkas
 - `php artisan view:cache`: semua Blade dikompil; `php artisan route:list --except-vendor` berjaya.
 - Smoke test akhir `camp.test`: home, landing campsite dan login pulang 200, tiada imej rosak atau ralat konsol; panel akaun demo muncul pada halaman login.
 
-### [ ] next — Commit & push ke `cryogenic/lamancamp`
+### [12:37] done — Commit & push ke `cryogenic/lamancamp`
+- Commit awal `4d74347` — “Build LamanCamp campsite booking platform” (137 fail, 16,011 baris).
+- Push ke `origin/main` berjaya; branch `main` kini menjejak `origin/main`.
+- Disahkan remote `refs/heads/main` = `4d743477151f41a8efe35aecb67af54b107ee52b`.
+- Artifact harness asal (`craft.json`, `feed.json`, `usage.json`, `capture/`, `inbox/`, `investigation.cany/`, `reference/`) dan `.env`/SQLite tidak dimasukkan ke repo.
