@@ -55,4 +55,4 @@ Owners can upload up to 12 images at a time (JPG, PNG or WEBP, max 8 MB each) fr
 ## Notes
 
 - `progress.md` records the build history and verification steps.
-- Demo access is listed on the login page when `APP_ENV=local`.
+- When `APP_ENV=local`, the login page shows one-click shortcuts for all four demo accounts (email and password are filled and submitted automatically).

@@ -169,3 +169,11 @@ Rekod setiap langkah pembangunan. Format: `[YYYY-MM-DD HH:MM] status — ringkas
 - Push ke `origin/main` berjaya; branch `main` kini menjejak `origin/main`.
 - Disahkan remote `refs/heads/main` = `4d743477151f41a8efe35aecb67af54b107ee52b`.
 - Artifact harness asal (`craft.json`, `feed.json`, `usage.json`, `capture/`, `inbox/`, `investigation.cany/`, `reference/`) dan `.env`/SQLite tidak dimasukkan ke repo.
+
+### [14:29] done — Shortcut akaun demo pada halaman login
+- Panel demo kini memaparkan 4 butang satu klik: admin, owner pertama, owner kedua dan guest. Klik butang mengisi emel + kata laluan dan terus menghantar borang log masuk.
+- Label peranan diterjemahkan sepenuhnya (EN/MS): System admin / Pentadbir sistem, Campsite owner / Pemilik tapak, Second owner / Pemilik kedua, Guest / Tetamu.
+- Tambah `@stack('scripts')` pada layout auth, gaya butang demo (hover/focus/mobile) dalam `app.css`, dan `id` pada medan borang login.
+- Ujian browser: keempat-empat shortcut berjaya log masuk ke destinasi betul (`/admin`, owner overview, `/owner/select`, home) tanpa ralat konsol; label EN/MS disahkan.
+- Tambah feature test untuk shortcut; `php artisan test` kini **7 passed, 30 assertions**.
+- `README.md` dikemas kini.

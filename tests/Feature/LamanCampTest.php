@@ -110,4 +110,16 @@ class LamanCampTest extends TestCase
             ->assertOk()
             ->assertSee('Teroka tapak');
     }
+
+    public function test_login_page_shows_demo_account_shortcuts_in_local_environment(): void
+    {
+        $this->app['env'] = 'local';
+
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('data-email="admin@lamancamp.test"', false)
+            ->assertSee('data-email="owner@lamancamp.test"', false)
+            ->assertSee('data-email="owner2@lamancamp.test"', false)
+            ->assertSee('data-email="guest@lamancamp.test"', false);
+    }
 }

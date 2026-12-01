@@ -249,6 +249,13 @@ table.data tbody tr:hover { background: #fafbfc; }
 .auth-aside p { color: rgba(255,255,255,.7); }
 .auth-panel { display: grid; place-items: center; padding: 40px 24px; }
 .auth-card { width: min(440px, 100%); }
+.demo-accounts { display: grid; gap: 8px; margin-top: 12px; }
+.demo-account { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: #fff; cursor: pointer; text-align: left; font: inherit; transition: border-color .15s, background .15s, transform .15s; }
+.demo-account:hover { border-color: var(--gold-500); background: #fffdf7; transform: translateY(-1px); }
+.demo-account:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
+.demo-account-email { font-size: 12px; font-weight: 700; color: var(--navy-800); word-break: break-all; }
+.demo-account-role { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.demo-account-use { font-size: 11px; font-weight: 800; color: var(--gold-500); white-space: nowrap; }
 
 /* ---------- Misc ---------- */
 .divider { height: 1px; background: var(--border); margin: 24px 0; }
@@ -289,4 +296,6 @@ table.data tbody tr:hover { background: #fafbfc; }
     .topbar { padding: 0 18px; }
     .hero { padding: 64px 0 72px; }
     .section-head { align-items: start; flex-direction: column; }
+    .demo-account { grid-template-columns: 1fr auto; }
+    .demo-account-use { grid-column: 1 / -1; text-align: right; }
 }
