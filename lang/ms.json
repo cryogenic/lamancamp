@@ -119,6 +119,7 @@
   "map.shape_saved": "Bentuk disimpan untuk lot ini.",
   "map.point_added": "Titik ditambah:",
   "map.cleared": "Bentuk dikosongkan.",
+  "map.invalid_lots": "Data overlay lot tidak sah. Sila lukis semula lot tersebut.",
   "booking.status.pending_payment": "Menunggu bayaran",
   "booking.status.confirmed": "Disahkan",
   "booking.status.checked_in": "Daftar masuk",

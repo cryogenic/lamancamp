@@ -57,8 +57,19 @@ class MapController extends Controller
     {
         $campsite = view()->shared('currentCampsite');
 
+        $lots = $request->input('lots');
+        if (is_string($lots)) {
+            $lots = json_decode($lots, true);
+        }
+
+        if (! is_array($lots)) {
+            return back()->withErrors(['lots' => __('map.invalid_lots')])->withInput();
+        }
+
+        $request->merge(['lots' => $lots]);
+
         $data = $request->validate([
-            'lots' => ['required', 'array'],
+            'lots' => ['array'],
             'lots.*.id' => ['required', 'integer'],
             'lots.*.shape' => ['required', 'in:rect,polygon'],
             'lots.*.coordinates' => ['required', 'array'],

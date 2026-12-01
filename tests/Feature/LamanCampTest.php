@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Booking;
+use App\Models\CampLot;
 use App\Models\Campsite;
 use App\Models\CampsiteMembership;
 use App\Models\User;
@@ -121,5 +122,33 @@ class LamanCampTest extends TestCase
             ->assertSee('data-email="owner@lamancamp.test"', false)
             ->assertSee('data-email="owner2@lamancamp.test"', false)
             ->assertSee('data-email="guest@lamancamp.test"', false);
+    }
+
+    public function test_owner_can_save_drawn_lot_overlays_from_json(): void
+    {
+        $owner = User::where('email', 'owner@lamancamp.test')->firstOrFail();
+        $lot = CampLot::where('campsite_id', Campsite::where('slug', 'bukit-cempaka')->firstOrFail()->id)
+            ->firstOrFail();
+
+        $coordinates = ['points' => [
+            ['x' => 10, 'y' => 20],
+            ['x' => 30, 'y' => 20],
+            ['x' => 30, 'y' => 40],
+        ]];
+
+        $this->actingAs($owner)
+            ->post('/owner/map/lots?campsite=bukit-cempaka', [
+                'lots' => json_encode([[
+                    'id' => $lot->id,
+                    'shape' => 'polygon',
+                    'coordinates' => $coordinates,
+                ]]),
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success', __('map.saved'));
+
+        $lot->refresh();
+        $this->assertSame('polygon', $lot->shape);
+        $this->assertSame($coordinates, $lot->coordinates);
     }
 }

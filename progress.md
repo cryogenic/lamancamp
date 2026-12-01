@@ -177,3 +177,12 @@ Rekod setiap langkah pembangunan. Format: `[YYYY-MM-DD HH:MM] status — ringkas
 - Ujian browser: keempat-empat shortcut berjaya log masuk ke destinasi betul (`/admin`, owner overview, `/owner/select`, home) tanpa ralat konsol; label EN/MS disahkan.
 - Tambah feature test untuk shortcut; `php artisan test` kini **7 passed, 30 assertions**.
 - `README.md` dikemas kini.
+
+### [14:38] done — Baiki ralat “The lots field must be an array” pada editor peta
+- Screenshot daripada user menunjukkan ralat tersebut semasa menekan **Save overlays** di `Owner → Site map`.
+- Punca: JS menghantar hidden input `lots` sebagai string JSON, tetapi `MapController::saveLots()` terus memvalidasinya dengan peraturan `array` tanpa mengekod semula (decode).
+- Controller kini menerima array atau string JSON, `json_decode` sebelum `merge` ke request, membenarkan array kosong (untuk mengosongkan semua overlay), dan memaparkan mesej khusus `map.invalid_lots` jika data tidak sah.
+- Terjemahan EN/MS untuk `map.invalid_lots` ditambah.
+- Feature test baharu: `owner can save drawn lot overlays from json`. `php artisan test`: **8 passed, 34 assertions**.
+- Ujian browser sebenar: pilih lot A02, lukis segi empat pada pelan, tekan **Save overlays** → flash “Lot overlays saved.” muncul, tiada ralat validasi/konsol, dan koordinat berjaya disimpan ke database.
+- Database di-reset semula ke data demo bersih.

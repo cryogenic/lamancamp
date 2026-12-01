@@ -119,6 +119,7 @@
   "map.shape_saved": "Shape saved for this lot.",
   "map.point_added": "Point added:",
   "map.cleared": "Shape cleared.",
+  "map.invalid_lots": "Invalid lot overlay data. Please draw the lots again.",
   "booking.status.pending_payment": "Awaiting payment",
   "booking.status.confirmed": "Confirmed",
   "booking.status.checked_in": "Checked in",
