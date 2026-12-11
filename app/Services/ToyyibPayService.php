@@ -43,6 +43,57 @@ class ToyyibPayService
     }
 
     /**
+     * Create a single combined bill for multiple cart bookings.
+     *
+     * @param  \Illuminate\Support\Collection|array  $bookings
+     * @return array{success: bool, bill_code?: string, message?: string, raw?: string}
+     */
+    public function createCartBill($bookings): array
+    {
+        $bookings = collect($bookings);
+        if ($bookings->isEmpty()) {
+            return ['success' => false, 'message' => __('payment.booking_not_found')];
+        }
+
+        if (! $this->isConfigured()) {
+            return ['success' => false, 'message' => __('payment.not_configured')];
+        }
+
+        $credentials = $this->credentials();
+        $first = $bookings->first();
+        $reference = $first->reference;
+        $total = (float) $bookings->sum(fn ($booking) => $booking->payableAmount());
+
+        $response = $this->post('createBill', [
+            'userSecretKey' => $credentials['secret'],
+            'categoryCode' => $credentials['category'],
+            'billName' => $this->safeText(__('payment.bill_name', ['ref' => $reference]), 30),
+            'billDescription' => $this->safeText(__('payment.bill_description_cart', ['count' => $bookings->count()]), 100),
+            'billPriceSetting' => 1,
+            'billPayorInfo' => 1,
+            'billAmount' => (int) round($total * 100),
+            'billReturnUrl' => route('payments.return'),
+            'billCallbackUrl' => route('payments.callback'),
+            'billExternalReferenceNo' => $reference,
+            'billTo' => $first->guest_name,
+            'billEmail' => $first->guest_email,
+            'billPhone' => $this->safePhone($first->guest_phone),
+            'billSplitPayment' => 0,
+            'billSplitPaymentArgs' => '',
+            'billPaymentChannel' => '0',
+            'billExpiryDays' => 3,
+        ]);
+
+        $data = $response['data'];
+
+        if (is_array($data) && isset($data[0]['BillCode'])) {
+            return ['success' => true, 'bill_code' => $data[0]['BillCode'], 'raw' => $response['raw']];
+        }
+
+        return ['success' => false, 'message' => $this->errorMessage($response), 'raw' => $response['raw']];
+    }
+
+    /**
      * Create a fixed-amount bill and return the BillCode.
      *
      * @return array{success: bool, bill_code?: string, message?: string, raw?: string}
@@ -63,7 +114,7 @@ class ToyyibPayService
             'billDescription' => $this->safeText(__('payment.bill_description', ['site' => $booking->campsite->name, 'lot' => $booking->lot->code]), 100),
             'billPriceSetting' => 1,
             'billPayorInfo' => 1,
-            'billAmount' => (int) round((float) $booking->total * 100),
+            'billAmount' => (int) round($booking->payableAmount() * 100),
             'billReturnUrl' => route('payments.return'),
             'billCallbackUrl' => route('payments.callback'),
             'billExternalReferenceNo' => $reference,

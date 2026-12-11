@@ -10,7 +10,12 @@
         </div>
         <div class="field">
             <label class="label">{{ __('auth.site_slug') }}</label>
-            <input name="slug" class="input" value="{{ old('slug', $campsite->slug) }}" required>
+            @if (auth()->user()->isSuperAdmin())
+                <input name="slug" class="input" value="{{ old('slug', $campsite->slug) }}" required>
+            @else
+                <input class="input" value="{{ $campsite->slug }}" disabled style="background:var(--paper);color:var(--muted);cursor:not-allowed;">
+                <div class="text-muted mt-1" style="font-size:12px;">{{ __('owner.slug_admin_only') }}</div>
+            @endif
             <div class="error">{{ url('/campsites/'.$campsite->slug) }}</div>
         </div>
         <div class="grid grid-2">
@@ -38,64 +43,34 @@
             <div class="field"><label class="label">{{ __('campsite.policies') }} (EN)</label><textarea name="policies_en" class="input">{{ old('policies_en', $campsite->policies_en) }}</textarea></div>
             <div class="field"><label class="label">{{ __('campsite.policies') }} (MS)</label><textarea name="policies_ms" class="input">{{ old('policies_ms', $campsite->policies_ms) }}</textarea></div>
         </div>
-        <div class="field">
-            <label class="label">{{ __('common.status') }}</label>
-            <select name="status" class="input">
-                <option value="draft" {{ $campsite->status === 'draft' ? 'selected' : '' }}>Draft</option>
-                <option value="published" {{ $campsite->status === 'published' ? 'selected' : '' }}>Published</option>
-                <option value="suspended" {{ $campsite->status === 'suspended' ? 'selected' : '' }}>Suspended</option>
-            </select>
+        <div class="grid grid-2">
+            <div class="field">
+                <label class="label">{{ __('common.status') }}</label>
+                <select name="status" class="input">
+                    <option value="draft" {{ $campsite->status === 'draft' ? 'selected' : '' }}>Draft</option>
+                    <option value="published" {{ $campsite->status === 'published' ? 'selected' : '' }}>Published</option>
+                    <option value="suspended" {{ $campsite->status === 'suspended' ? 'selected' : '' }}>Suspended</option>
+                </select>
+            </div>
+            <div class="field">
+                <label class="label">{{ __('owner.deposit_mode') }}</label>
+                <select name="deposit_mode" class="input">
+                    <option value="fixed" {{ old('deposit_mode', $campsite->depositMode()) === 'fixed' ? 'selected' : '' }}>{{ __('owner.deposit_mode_fixed') }}</option>
+                    <option value="half" {{ old('deposit_mode', $campsite->depositMode()) === 'half' ? 'selected' : '' }}>{{ __('owner.deposit_mode_half') }}</option>
+                    <option value="none" {{ old('deposit_mode', $campsite->depositMode()) === 'none' ? 'selected' : '' }}>{{ __('owner.deposit_mode_none') }}</option>
+                </select>
+                <div class="text-muted mt-1" style="font-size:12px;">{{ __('owner.deposit_mode_hint') }}</div>
+            </div>
         </div>
-        <button class="btn btn-gold">{{ __('common.save') }}</button>
-        @if ($campsite->status === 'published')
-            <a href="{{ route('campsites.show', $campsite) }}" target="_blank" class="btn btn-ghost">{{ __('owner.view_public') }} ↗</a>
-        @endif
+        <label class="checkbox-item" style="display:inline-flex;margin-bottom:20px;">
+            <input type="checkbox" name="allow_deposit_payment" value="1" {{ old('allow_deposit_payment', $campsite->allow_deposit_payment ?? true) ? 'checked' : '' }}>
+            {{ __('owner.allow_deposit_payment') }}
+        </label>
+        <div class="flex wrap" style="gap:10px;">
+            <button class="btn btn-gold">{{ __('common.save') }}</button>
+            @if ($campsite->status === 'published')
+                <a href="{{ route('campsites.show', $campsite) }}" target="_blank" class="btn btn-ghost">{{ __('owner.view_public') }} ↗</a>
+            @endif
+        </div>
     </form>
-
-    <div class="card card-pad mt-3" style="max-width:900px;">
-        <div class="flex-between wrap">
-            <div>
-                <div class="eyebrow">{{ __('owner.gallery_eyebrow') }}</div>
-                <h3 class="mb-0">{{ __('owner.gallery_title') }}</h3>
-                <p class="text-muted mb-0" style="font-size:13px;">{{ __('owner.gallery_hint') }}</p>
-            </div>
-            <span class="badge badge-gold">{{ $campsite->images->count() }} / 20</span>
-        </div>
-
-        <form method="POST" action="{{ route('owner.campsite.images.store') }}" enctype="multipart/form-data" class="mt-3">
-            @csrf
-            <div class="flex wrap">
-                <div class="field mb-0" style="flex:1;min-width:240px;">
-                    <label class="label">{{ __('owner.gallery_upload') }}</label>
-                    <input type="file" name="images[]" class="input" accept="image/jpeg,image/png,image/webp" multiple required>
-                    <div class="error">{{ __('owner.gallery_upload_hint') }}</div>
-                </div>
-                <div class="field mb-0" style="flex:1;min-width:180px;">
-                    <label class="label">{{ __('owner.gallery_caption') }}</label>
-                    <input name="caption" class="input" maxlength="120" placeholder="{{ __('owner.gallery_caption_hint') }}">
-                </div>
-                <button class="btn btn-gold" style="align-self:end;">{{ __('owner.gallery_upload_button') }}</button>
-            </div>
-        </form>
-
-        @if ($campsite->images->isNotEmpty())
-            <div class="gallery-grid mt-3">
-                @foreach ($campsite->images as $image)
-                    <div class="gallery-item">
-                        <img src="{{ $image->url() }}" alt="{{ $image->alt ?: $campsite->name }}" loading="lazy">
-                        <div class="gallery-caption">{{ $image->caption ?: $image->alt }}</div>
-                        <form method="POST" action="{{ route('owner.campsite.images.destroy', $image) }}" onsubmit="return confirm('{{ __('common.confirm_delete') }}')" class="gallery-remove">
-                            @csrf @method('DELETE')
-                            <button class="btn btn-danger btn-sm" title="{{ __('common.delete') }}">×</button>
-                        </form>
-                    </div>
-                @endforeach
-            </div>
-        @else
-            <div class="map-empty mt-3" style="border-radius:var(--radius-sm);">
-                <div style="font-size:32px;">▧</div>
-                <p class="mb-0">{{ __('owner.gallery_empty') }}</p>
-            </div>
-        @endif
-    </div>
 @endsection

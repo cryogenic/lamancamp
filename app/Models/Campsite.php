@@ -15,8 +15,8 @@ class Campsite extends Model
         'owner_id', 'slug', 'name_en', 'name_ms', 'tagline_en', 'tagline_ms',
         'description_en', 'description_ms', 'address', 'district', 'state',
         'postcode', 'latitude', 'longitude', 'phone', 'email', 'website',
-        'policies_en', 'policies_ms', 'status', 'plan_path', 'plan_width',
-        'plan_height', 'plan_version',
+        'policies_en', 'policies_ms', 'status', 'deposit_mode', 'allow_deposit_payment',
+        'plan_path', 'plan_width', 'plan_height', 'plan_version',
     ];
 
     protected function casts(): array
@@ -25,6 +25,7 @@ class Campsite extends Model
             'latitude' => 'float',
             'longitude' => 'float',
             'plan_version' => 'integer',
+            'allow_deposit_payment' => 'boolean',
         ];
     }
 
@@ -68,6 +69,11 @@ class Campsite extends Model
         return $this->hasMany(CampLot::class)->orderBy('sort_order');
     }
 
+    public function facilities()
+    {
+        return $this->hasMany(Facility::class)->orderBy('sort_order');
+    }
+
     public function memberships()
     {
         return $this->hasMany(CampsiteMembership::class);
@@ -76,6 +82,15 @@ class Campsite extends Model
     public function images()
     {
         return $this->hasMany(CampsiteImage::class)->orderBy('sort_order');
+    }
+
+    public function mainImage(): ?CampsiteImage
+    {
+        if ($this->relationLoaded('images')) {
+            return $this->images->firstWhere('is_main', true) ?? $this->images->first();
+        }
+
+        return $this->images()->orderByDesc('is_main')->first();
     }
 
     public function bookings()
@@ -91,5 +106,56 @@ class Campsite extends Model
     public function scopePublished(Builder $query): Builder
     {
         return $query->where('status', 'published');
+    }
+
+    public function depositMode(): string
+    {
+        return in_array($this->deposit_mode, ['fixed', 'half', 'none'], true)
+            ? $this->deposit_mode
+            : 'fixed';
+    }
+
+    public function depositAmountFor(CampLot $lot, float $subtotal): float
+    {
+        return match ($this->depositMode()) {
+            'none' => 0.0,
+            'half' => round($subtotal * 0.5, 2),
+            default => (float) $lot->deposit_amount,
+        };
+    }
+
+    public function totalFor(CampLot $lot, float $subtotal, float $fees = 0.0, ?float $overrideDeposit = null): float
+    {
+        $deposit = $overrideDeposit ?? $this->depositAmountFor($lot, $subtotal);
+
+        if ($this->depositMode() === 'half') {
+            return round($subtotal + $fees, 2);
+        }
+
+        return round($subtotal + $deposit + $fees, 2);
+    }
+
+    public function allowsDepositChoice(CampLot $lot): bool
+    {
+        if (! ($this->allow_deposit_payment ?? true)) {
+            return false;
+        }
+
+        return match ($this->depositMode()) {
+            'none' => false,
+            'half' => true,
+            default => (float) $lot->deposit_amount > 0,
+        };
+    }
+
+    public function depositSummaryLabel(CampLot $lot): ?string
+    {
+        return match ($this->depositMode()) {
+            'none' => null,
+            'half' => __('booking.deposit_half_badge'),
+            default => (float) $lot->deposit_amount > 0
+                ? __('booking.deposit_fixed_badge', ['amount' => number_format((float) $lot->deposit_amount, 2)])
+                : null,
+        };
     }
 }

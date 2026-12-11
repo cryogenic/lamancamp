@@ -81,7 +81,15 @@ class PaymentController extends Controller
 
     private function confirmFromGateway(Booking $booking, ToyyibPayService $gateway, array $payload = []): void
     {
-        if (! $booking->toyyibpay_bill_code || $booking->isPaid()) {
+        if (! $booking->toyyibpay_bill_code) {
+            return;
+        }
+
+        $bookings = Booking::where('toyyibpay_bill_code', $booking->toyyibpay_bill_code)
+            ->where('user_id', $booking->user_id)
+            ->get();
+
+        if ($bookings->isEmpty() || $bookings->every(fn ($item) => $item->isPaid())) {
             return;
         }
 
@@ -91,31 +99,43 @@ class PaymentController extends Controller
             return;
         }
 
-        $booking->update([
-            'payment_status' => 'paid',
-            'status' => 'confirmed',
-            'toyyibpay_refno' => $result['transactions'][0]['billpaymentInvoiceNo'] ?? null,
-        ]);
+        $refno = $result['transactions'][0]['billpaymentInvoiceNo'] ?? null;
+
+        foreach ($bookings as $item) {
+            if ($item->isPaid()) {
+                continue;
+            }
+
+            $paidAmount = $item->payableAmount();
+            $isDepositOnly = $item->payment_option === 'deposit' && $paidAmount < (float) $item->total;
+
+            $item->update([
+                'payment_status' => $isDepositOnly ? 'deposit_paid' : 'paid',
+                'paid_amount' => $paidAmount,
+                'status' => 'confirmed',
+                'toyyibpay_refno' => $refno,
+            ]);
+
+            AuditLog::create([
+                'actor_id' => $item->user_id,
+                'action' => 'payment_confirmed',
+                'subject_type' => Booking::class,
+                'subject_id' => $item->id,
+                'description' => 'Payment confirmed for '.$item->reference,
+                'meta' => ['bill_code' => $item->toyyibpay_bill_code],
+            ]);
+        }
 
         Payment::updateOrCreate(
             ['bill_code' => $booking->toyyibpay_bill_code],
             [
-                'booking_id' => $booking->id,
-                'reference' => $result['transactions'][0]['billpaymentInvoiceNo'] ?? null,
-                'amount' => $booking->total,
+                'booking_id' => $bookings->first()->id,
+                'reference' => $refno,
+                'amount' => $bookings->sum(fn ($item) => $item->payableAmount()),
                 'status' => 'paid',
                 'payload' => $payload ?: $result['transactions'],
                 'paid_at' => now(),
             ]
         );
-
-        AuditLog::create([
-            'actor_id' => $booking->user_id,
-            'action' => 'payment_confirmed',
-            'subject_type' => Booking::class,
-            'subject_id' => $booking->id,
-            'description' => 'Payment confirmed for '.$booking->reference,
-            'meta' => ['bill_code' => $booking->toyyibpay_bill_code],
-        ]);
     }
 }

@@ -21,10 +21,9 @@ class FacilityController extends Controller
             'name_en' => ['required', 'string', 'max:80'],
             'name_ms' => ['nullable', 'string', 'max:80'],
             'icon' => ['nullable', 'string', 'max:50'],
-            'sort_order' => ['nullable', 'integer'],
         ]);
 
-        Facility::create($data + ['sort_order' => $data['sort_order'] ?? 0]);
+        Facility::create($data + ['sort_order' => 0]);
 
         return back()->with('success', __('common.saved'));
     }

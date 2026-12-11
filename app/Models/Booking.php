@@ -13,6 +13,7 @@ class Booking extends Model
         'reference', 'campsite_id', 'camp_lot_id', 'user_id', 'guest_name',
         'guest_email', 'guest_phone', 'check_in', 'check_out', 'nights', 'guests',
         'subtotal', 'deposit', 'fees', 'total', 'status', 'payment_status',
+        'payment_option', 'payable_amount', 'paid_amount',
         'toyyibpay_bill_code', 'toyyibpay_refno', 'notes',
     ];
 
@@ -27,6 +28,8 @@ class Booking extends Model
             'deposit' => 'decimal:2',
             'fees' => 'decimal:2',
             'total' => 'decimal:2',
+            'payable_amount' => 'decimal:2',
+            'paid_amount' => 'decimal:2',
         ];
     }
 
@@ -62,6 +65,30 @@ class Booking extends Model
 
     public function isPaid(): bool
     {
+        return in_array($this->payment_status, ['paid', 'deposit_paid'], true);
+    }
+
+    public function isFullyPaid(): bool
+    {
         return $this->payment_status === 'paid';
+    }
+
+    public function payableAmount(): float
+    {
+        return (float) ($this->payable_amount ?? $this->total);
+    }
+
+    public function paidAmount(): float
+    {
+        if ($this->isFullyPaid()) {
+            return (float) ((float) $this->paid_amount > 0 ? $this->paid_amount : $this->total);
+        }
+
+        return (float) $this->paid_amount;
+    }
+
+    public function balanceDue(): float
+    {
+        return max(0.0, round((float) $this->total - $this->paidAmount(), 2));
     }
 }

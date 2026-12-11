@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\Campsite;
 use App\Models\CampsiteMembership;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -19,8 +20,8 @@ class DashboardController extends Controller
             'published' => Campsite::where('status', 'published')->count(),
             'revoked' => CampsiteMembership::where('status', 'revoked')->count(),
             'bookings' => Booking::count(),
-            'paidBookings' => Booking::where('payment_status', 'paid')->count(),
-            'revenue' => Booking::where('payment_status', 'paid')->sum('total'),
+            'paidBookings' => Booking::whereIn('payment_status', ['paid', 'deposit_paid'])->count(),
+            'revenue' => (float) Booking::whereIn('payment_status', ['paid', 'deposit_paid'])->sum(DB::raw('CASE WHEN paid_amount > 0 THEN paid_amount ELSE total END')),
             'recentBookings' => Booking::with(['campsite', 'lot', 'user'])->latest()->take(8)->get(),
             'recentCampsites' => Campsite::with('owner')->latest()->take(6)->get(),
         ]);

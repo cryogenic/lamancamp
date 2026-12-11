@@ -6,7 +6,7 @@
     <meta name="description" content="@yield('description', __('meta.description'))">
     <title>@yield('title', config('app.name')) — {{ config('app.name') }}</title>
     <link rel="icon" href="{{ asset('assets/brand/logo.jfif') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/app.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/app.css') }}?v={{ filemtime(public_path('assets/css/app.css')) }}">
     @stack('styles')
 </head>
 <body>
@@ -34,6 +34,13 @@
             </div>
 
             <div class="nav-actions">
+                <a href="{{ route('cart.index') }}" class="nav-cart" aria-label="Cart" style="position:relative;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:999px;">
+                    <span style="width:20px;height:20px;display:inline-flex;">@include('partials.icon', ['name' => 'cart'])</span>
+                    @php $cartCount = count(session('cart', [])); @endphp
+                    @if ($cartCount > 0)
+                        <span style="position:absolute;top:2px;right:2px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--gold-500,#c09030);color:#fff;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;">{{ $cartCount }}</span>
+                    @endif
+                </a>
                 @include('partials.lang-switch')
                 @auth
                     <form method="POST" action="{{ route('logout') }}">

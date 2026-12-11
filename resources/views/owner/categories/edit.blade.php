@@ -12,7 +12,6 @@
             <div class="field"><label class="label">{{ __('common.description') }} (EN)</label><textarea name="description_en" class="input">{{ $category->description_en }}</textarea></div>
             <div class="field"><label class="label">{{ __('common.description') }} (MS)</label><textarea name="description_ms" class="input">{{ $category->description_ms }}</textarea></div>
         </div>
-        <div class="field"><label class="label">{{ __('admin.sort_order') }}</label><input type="number" name="sort_order" class="input" value="{{ $category->sort_order }}"></div>
         <button class="btn btn-gold">{{ __('common.save') }}</button>
         <a href="{{ route('owner.categories.index') }}" class="btn btn-ghost">{{ __('common.back') }}</a>
     </form>

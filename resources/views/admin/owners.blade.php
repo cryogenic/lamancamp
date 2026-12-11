@@ -16,12 +16,19 @@
                             <td>{{ $owner->email }}</td>
                             <td>
                                 @foreach ($owner->campsites as $campsite)
-                                    <div class="flex wrap" style="justify-content:space-between;gap:8px;padding:3px 0;">
-                                        <span>{{ $campsite->name }} <span class="badge {{ $campsite->status === 'published' ? 'badge-success' : 'badge-warning' }}">{{ $campsite->status }}</span></span>
-                                        <form method="POST" action="{{ route('admin.impersonate', $campsite) }}">
+                                    <div style="padding:6px 0;border-bottom:1px solid var(--border-soft, rgba(0,0,0,.06));">
+                                        <div class="flex wrap" style="justify-content:space-between;gap:8px;">
+                                            <span>{{ $campsite->name }} <span class="badge {{ $campsite->status === 'published' ? 'badge-success' : 'badge-warning' }}">{{ $campsite->status }}</span></span>
+                                            <form method="POST" action="{{ route('admin.impersonate', $campsite) }}">
+                                                @csrf
+                                                <button class="btn btn-ghost btn-sm">{{ __('admin.access_dashboard') }}</button>
+                                                <label style="font-size:11px;color:var(--muted);"><input type="checkbox" name="readonly" value="1"> {{ __('admin.readonly') }}</label>
+                                            </form>
+                                        </div>
+                                        <form method="POST" action="{{ route('admin.campsites.slug', $campsite) }}" class="flex wrap mt-1" style="gap:6px;align-items:center;">
                                             @csrf
-                                            <button class="btn btn-ghost btn-sm">{{ __('admin.access_dashboard') }}</button>
-                                            <label style="font-size:11px;color:var(--muted);"><input type="checkbox" name="readonly" value="1"> {{ __('admin.readonly') }}</label>
+                                            <input name="slug" class="input" value="{{ $campsite->slug }}" pattern="[a-z0-9-]+" required style="width:180px;padding:4px 8px;font-size:12px;" aria-label="{{ __('auth.site_slug') }}">
+                                            <button class="btn btn-ghost btn-sm">{{ __('admin.save_slug') }}</button>
                                         </form>
                                     </div>
                                 @endforeach

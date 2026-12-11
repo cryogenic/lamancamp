@@ -14,7 +14,12 @@
                             <td>{{ $booking->guest_name }}</td>
                             <td>{{ $booking->check_in->format('d M Y') }}</td>
                             <td><span class="badge {{ $booking->isPaid() ? 'badge-success' : 'badge-warning' }}">{{ $booking->paymentStatusLabel() }}</span><br><span class="badge badge-gold" style="margin-top:4px;">{{ $booking->statusLabel() }}</span></td>
-                            <td>RM{{ number_format($booking->total, 2) }}</td>
+                            <td>
+                                RM{{ number_format($booking->total, 2) }}
+                                @if ($booking->isPaid())
+                                    <div class="mt-1"><a href="{{ route('bookings.receipt', $booking) }}" class="btn btn-ghost btn-sm">↓ {{ __('payment.download_receipt') }}</a></div>
+                                @endif
+                            </td>
                         </tr>
                     @empty
                         <tr><td colspan="6" class="text-muted">{{ __('common.no_records') }}</td></tr>

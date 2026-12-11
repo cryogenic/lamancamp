@@ -78,4 +78,29 @@ class OwnerController extends Controller
 
         return redirect()->route('admin.dashboard')->with('success', __('common.saved'));
     }
+
+    public function updateSlug(Request $request, Campsite $campsite)
+    {
+        $data = $request->validate([
+            'slug' => ['required', 'string', 'max:80', 'regex:/^[a-z0-9-]+$/', 'unique:campsites,slug,'.$campsite->id],
+        ]);
+
+        $oldSlug = $campsite->slug;
+        $campsite->update(['slug' => $data['slug']]);
+
+        if (session('current_campsite_slug') === $oldSlug) {
+            session(['current_campsite_slug' => $campsite->slug]);
+        }
+
+        AuditLog::create([
+            'actor_id' => auth()->id(),
+            'action' => 'campsite_slug_updated',
+            'subject_type' => Campsite::class,
+            'subject_id' => $campsite->id,
+            'description' => 'Updated campsite slug from '.$oldSlug.' to '.$campsite->slug,
+            'ip' => $request->ip(),
+        ]);
+
+        return back()->with('success', __('common.saved'));
+    }
 }

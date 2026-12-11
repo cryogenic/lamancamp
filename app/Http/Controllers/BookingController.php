@@ -8,6 +8,7 @@ use App\Models\CampLot;
 use App\Models\Campsite;
 use App\Models\Payment;
 use App\Services\ToyyibPayService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,14 +24,20 @@ class BookingController extends Controller
 
         $checkIn = Carbon::parse(request('check_in', now()->addDay()->toDateString()))->startOfDay();
         $checkOut = Carbon::parse(request('check_out', now()->addDays(2)->toDateString()))->startOfDay();
+        $nights = max(1, $checkIn->diffInDays($checkOut));
+        $subtotal = $lot->price_per_night * $nights;
+        $deposit = $campsite->depositAmountFor($lot, $subtotal);
+        $total = $campsite->totalFor($lot, $subtotal);
 
         return view('bookings.create', [
             'campsite' => $campsite,
             'lot' => $lot->load(['category', 'facilities']),
             'checkIn' => $checkIn,
             'checkOut' => $checkOut,
-            'nights' => max(1, $checkIn->diffInDays($checkOut)),
-            'subtotal' => $lot->price_per_night * max(1, $checkIn->diffInDays($checkOut)),
+            'nights' => $nights,
+            'subtotal' => $subtotal,
+            'deposit' => $deposit,
+            'total' => $total,
         ]);
     }
 
@@ -46,6 +53,7 @@ class BookingController extends Controller
             'guest_email' => ['required', 'email', 'max:150'],
             'guest_phone' => ['nullable', 'string', 'max:30'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'payment_option' => ['nullable', 'in:full,deposit'],
         ]);
 
         $campsite = Campsite::findOrFail($data['campsite_id']);
@@ -72,12 +80,20 @@ class BookingController extends Controller
         }
 
         $subtotal = $nights * (float) $lot->price_per_night;
-        $deposit = (float) $lot->deposit_amount;
+        $deposit = $campsite->depositAmountFor($lot, $subtotal);
         $feePercent = (float) AppSetting::get('platform_fee_percent', 0);
         $feeFixed = (float) AppSetting::get('platform_fee_fixed', 0);
         $fees = round($subtotal * $feePercent / 100 + $feeFixed, 2);
+        $total = $campsite->totalFor($lot, $subtotal, $fees);
 
-        $booking = DB::transaction(function () use ($data, $campsite, $lot, $checkIn, $checkOut, $nights, $subtotal, $deposit, $fees) {
+        $paymentOption = ($data['payment_option'] ?? 'full') === 'deposit' && $campsite->allowsDepositChoice($lot)
+            ? 'deposit'
+            : 'full';
+        $payableAmount = $paymentOption === 'deposit'
+            ? min($total, round($deposit + $fees, 2))
+            : $total;
+
+        $booking = DB::transaction(function () use ($data, $campsite, $lot, $checkIn, $checkOut, $nights, $subtotal, $deposit, $fees, $total, $paymentOption, $payableAmount) {
             return Booking::create([
                 'reference' => 'LC-'.strtoupper(Str::random(8)),
                 'campsite_id' => $campsite->id,
@@ -93,7 +109,10 @@ class BookingController extends Controller
                 'subtotal' => $subtotal,
                 'deposit' => $deposit,
                 'fees' => $fees,
-                'total' => $subtotal + $deposit + $fees,
+                'total' => $total,
+                'payment_option' => $paymentOption,
+                'payable_amount' => $payableAmount,
+                'paid_amount' => 0,
                 'notes' => $data['notes'] ?? null,
             ]);
         });
@@ -103,7 +122,11 @@ class BookingController extends Controller
 
     public function show(Booking $booking)
     {
-        if ($booking->user_id !== auth()->id() && ! auth()->user()->isSuperAdmin()) {
+        $user = auth()->user();
+
+        if ($booking->user_id !== $user->id
+            && ! $user->isSuperAdmin()
+            && ! ($user->isOwner() && $user->canAccessCampsite($booking->campsite))) {
             abort(403);
         }
 
@@ -111,6 +134,36 @@ class BookingController extends Controller
             'booking' => $booking->load(['campsite', 'lot', 'payments']),
             'gateway' => new ToyyibPayService,
         ]);
+    }
+
+    public function receipt(Booking $booking)
+    {
+        $user = auth()->user();
+
+        if ($booking->user_id !== $user->id
+            && ! $user->isSuperAdmin()
+            && ! ($user->isOwner() && $user->canAccessCampsite($booking->campsite))) {
+            abort(403);
+        }
+
+        if (! $booking->isPaid()) {
+            abort(404);
+        }
+
+        $booking->load(['campsite', 'lot', 'payments']);
+        $payment = $booking->payments->where('status', 'paid')->sortByDesc('paid_at')->first()
+            ?? $booking->payments->first();
+
+        $logoPath = public_path('assets/brand/logo.jfif');
+        $logoDataUri = is_file($logoPath)
+            ? 'data:image/jpeg;base64,'.base64_encode(file_get_contents($logoPath))
+            : null;
+
+        return Pdf::loadView('bookings.receipt-pdf', [
+            'booking' => $booking,
+            'payment' => $payment,
+            'logoDataUri' => $logoDataUri,
+        ])->setPaper('a4')->download('receipt-'.$booking->reference.'.pdf');
     }
 
     public function pay(Booking $booking, ToyyibPayService $gateway)

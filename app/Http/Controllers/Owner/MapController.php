@@ -71,7 +71,8 @@ class MapController extends Controller
         $data = $request->validate([
             'lots' => ['array'],
             'lots.*.id' => ['required', 'integer'],
-            'lots.*.shape' => ['required', 'in:rect,polygon'],
+            'lots.*.shape' => ['required', 'in:rect,polygon,circle'],
+            'lots.*.color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'lots.*.coordinates' => ['required', 'array'],
         ]);
 
@@ -80,6 +81,7 @@ class MapController extends Controller
                 ->where('campsite_id', $campsite->id)
                 ->update([
                     'shape' => $item['shape'],
+                    'color' => strtoupper($item['color'] ?? '#C09030'),
                     'coordinates' => $item['coordinates'],
                 ]);
         }

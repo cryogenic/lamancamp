@@ -186,3 +186,104 @@ Rekod setiap langkah pembangunan. Format: `[YYYY-MM-DD HH:MM] status — ringkas
 - Feature test baharu: `owner can save drawn lot overlays from json`. `php artisan test`: **8 passed, 34 assertions**.
 - Ujian browser sebenar: pilih lot A02, lukis segi empat pada pelan, tekan **Save overlays** → flash “Lot overlays saved.” muncul, tiada ralat validasi/konsol, dan koordinat berjaya disimpan ke database.
 - Database di-reset semula ke data demo bersih.
+
+### [16:10] done — Menu Kemudahan (facilities) + pemilih ikon
+- Tambah menu **Facilities** dalam workspace pemilik (`/owner/facilities?campsite=...`) dengan borang tambah, senarai, sunting dan padam.
+- Pemilih ikon baharu: 20 ikon SVG (tandas, pancuran, air, elektrik, WiFi, api unggun, BBQ, dapur, peti sejuk, meja piknik, tapak khemah, parkir, tasik, jeti bot, taman permainan, mesra haiwan, OKU, tong sampah, dobi, keselamatan) melalui `partials/icon-picker.blade.php` + `App\Support\FacilityIcons`.
+- Migration `2026_12_01_160000_add_campsite_id_to_facilities_table`: kemudahan kini boleh dimiliki oleh satu tapak (`campsite_id` nullable); kemudahan sedia ada kekal global/dikongsi dan emoji lama ditukar kepada kunci ikon.
+- Borang tambah/sunting lot memanggil kemudahan secara dinamik: grid kad checkbox dengan ikon SVG, pautan **Manage facilities**, dan mesej jika belum ada kemudahan.
+- Halaman admin Facilities turut guna pemilih ikon yang sama; chip kemudahan di halaman awam tapak kini memaparkan ikon SVG.
+- `php artisan test`: **8 passed, 35 assertions**; `view:cache` berjaya. Ujian browser: tambah/padam kemudahan, kemudahan baharu muncul serta-merta pada borang lot, halaman awam dan peta masih 200.
+
+### [16:35] done — Alat lukisan bentuk bulatan (circle)
+- Tambah alat **Circle** pada editor peta tapak: butang tool baharu, lukis dengan seret (seperti segi empat), simpan `shape = circle` dengan koordinat bounding box.
+- Editor dan halaman awam memaparkan bulatan dengan `border-radius: 50%`; drag/move disokong.
+- `MapController::saveLots()` menerima `circle` dalam validasi `shape`; terjemahan EN/MS (`map.circle`) ditambah.
+- Ujian browser: lukis bulatan pada A01, simpan, disahkan dipaparkan sebagai bulatan pada editor & halaman awam, kemudian data dikembalikan ke bentuk asal. `php artisan test`: **8 passed, 35 assertions**.
+
+### [17:10] done — Ketersediaan lot (disable/enable + sekat tarikh)
+- Tambah jadual `camp_lot_blocks` (id, camp_lot_id, start_date, end_date, reason) + model `CampLotBlock`.
+- `CampLot`: relation `blocks()`, `scopeAvailableBetween` kini mengecualikan lot yang disekat manual (selain booking).
+- Owner: route toggle `/owner/lots/{lot}/toggle`, route blok `/owner/lots/{lot}/blocks` (store/destroy).
+- Halaman senarai lot: kolum **Availability** (badge Enabled/Disabled, jumlah tarikh disekat, butang disable/enable).
+- Borang sunting lot: kad **Availability** (toggle enable/disable, senarai blok dengan butang padam, borang tambah blok tarikh + sebab); lot baharu tunjuk mesej "simpan dahulu".
+- Ujian browser: toggle A01 maintenance→active berjaya; tambah blok 10–15 Dis 2026 berjaya; `availableBetween` mengembalikan false untuk tarikh disekat; data demo dikembalikan.
+- `php artisan test`: **8 passed, 35 assertions**; `view:cache` OK.
+
+### [17:35] done — Susunan drag-and-drop (camp lot, kategori, fasiliti)
+- Buang input `sort_order` manual daripada borang tambah/sunting lot, kategori, fasiliti (owner + admin).
+- Tambah endpoint `POST /owner/{lots,categories,facilities}/reorder` + kaedah `reorder()` yang mengemas kini `sort_order` mengikut urutan drag.
+- Senarai kategori/fasiliti/lot kini boleh disusun dengan drag-and-drop (handle ⋮⋮), simpan automatik via fetch + CSRF.
+- Item baharu ditambah di hujung senarai (sort_order = max + 1).
+- Fasiliti global (campsite_id null) tidak boleh diseret oleh owner.
+- `php artisan test`: **8 passed, 35 assertions**; `view:cache` OK.
+
+### [17:50] done — Lebarkan kolum pertama jadual lot
+- Tambah `min-width: 130px` pada `table.data th:first-child/td:first-child`.
+- Cache-bust CSS (`?v=filemtime`) pada layout dashboard/app/auth supaya perubahan gaya sentiasa dimuat.
+- `php artisan test`: **8 passed, 35 assertions**.
+
+### [18:00] done — Pulihkan margin kiri kolum pertama
+- Tukar `padding-left: 0` kepada `padding-left: 14px` pada `table.data th:first-child/td:first-child`.
+- `php artisan test`: **8 passed, 35 assertions**.
+
+### [18:30] done — Foto lot + troli (add to cart)
+- Tambah kolum `photo_path` pada `camp_lots` + accessor `CampLot::photoUrl()` (placeholder SVG jika tiada foto).
+- Owner: medan muat naik foto lot pada borang tambah/sunting (enctype multipart, simpan ke storage/public/lots/{campsite}).
+- Frontend: thumbnail foto/placeholder pada kad lot di laman tapak.
+- Troli sesi: routes `/cart` (index, add, update, remove, clear, checkout, success), `CartController`.
+- Laman tapak: butang "Add to cart" (auth) pada setiap lot aktif.
+- Halaman troli: senarai lot, sunting tarikh/tetamu, padam, kosongkan, checkout.
+- Checkout mencipta satu booking bagi setiap item troli dan paparan success dengan pautan "Continue to payment" bagi setiap booking.
+- `php artisan test`: **8 passed, 35 assertions**; `view:cache` OK.
+
+### [18:45] done — Icon troli di top bar
+- Tambah case 'cart' pada `partials/icon.blade.php`.
+- Top bar laman awam: ikon troli dengan badge bilangan item (session cart).
+- `php artisan test`: **8 passed, 35 assertions**.
+
+### [19:10] done — Kalendar tempahan owner
+- Tambah kalendar bulanan di `owner/bookings.blade.php` dengan info tempahan dalam petak hari.
+- Senarai tempahan kini memaparkan lot camp di bawah setiap tempahan (bukan kolum berasingan).
+- `php artisan test`: **11 passed, 63 assertions**.
+
+### [19:20] done — Semak semula kalendar tempahan
+- Permudahkan kalendar (petak lebih ringkas).
+- Tambah navigasi bulan (sebelum/selepas).
+- Tempahan kini memanjang merentasi semua hari yang diduduki (check-in hingga sebelum check-out).
+- `php artisan test`: **11 passed, 63 assertions**.
+
+### [19:35] done — Semak semula kalendar/filter tempahan
+- Lebarkan julat tahun picker (±5 tahun).
+- Tambah ujian untuk bulan, tahun, carian dan susunan tempahan.
+- `php artisan test`: **14 passed, 83 assertions**.
+
+### [19:45] done — Rujukan tempahan boleh diklik
+- Rujukan tempahan di senarai owner kini pautan ke halaman butiran tempahan.
+- Owner yang mempunyai akses tapak boleh melihat butiran tempahan.
+- Tambah ujian akses butiran tempahan.
+- `php artisan test`: **15 passed, 85 assertions**.
+
+### [19:55] done — Lightbox butiran tempahan
+- Klik rujukan tempahan membuka lightbox dengan butiran penuh tempahan.
+- Kekalkan fallback pautan ke halaman butiran jika JavaScript tidak aktif.
+- `php artisan test`: **15 passed, 85 assertions**.
+
+## 2026-12-11
+
+### [09:02] done — Bentuk peta boleh diseret, warna padu & pemilih lot baharu
+- Tambah kolum `camp_lots.color` (lalai `#C09030`) dan isi palet demo.
+- Editor peta kini memilih lot melalui kad/pil klik (tiada dropdown), bukan `<select>`.
+- Bentuk sedia ada boleh diseret pada pelan: segi empat, bulatan dan poligon, dengan had sempadan 0–100%.
+- Setiap bentuk menggunakan isi warna padu; warna teks dikira automatik untuk kontras.
+- Tambah pemilih warna (`<input type="color">`) dan enam swatch palet; warna disimpan bersama overlay.
+- Peta awam menggunakan warna lot yang sama; lot tidak aktif atau ditempah dipaparkan merah.
+- Tambah terjemahan EN/MS dan ujian simpan overlay JSON dengan warna.
+
+### [09:05] done — Pulihkan `/owner/map` dan pengesahan browser
+- `/owner/map` kembali 200 selepas bersih dan bina semula cache Blade (`view:clear`, `view:cache`).
+- Pengesahan browser: 6 pil lot, tiada `<select>`, semua bentuk warna padu.
+- Tukar warna A01 → ungu, simpan dan reload: kekal. Seret C01, simpan dan reload: kekal.
+- Lukis segi empat dan poligon, kemudian seret poligon: berjaya. Peta awam memaparkan warna padu yang sama.
+- Data demo dikembalikan ke palet dan koordinat asal selepas ujian.
+- `php artisan test`: **21 passed, 209 assertions**; PHP lint, `route:list`, `migrate:status`: OK.

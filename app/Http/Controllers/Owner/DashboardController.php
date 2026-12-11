@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Campsite;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -25,14 +26,14 @@ class DashboardController extends Controller
     {
         $campsite = view()->shared('currentCampsite');
         $bookings = $campsite->bookings()->with(['lot', 'user'])->latest()->take(8)->get();
-        $paid = $campsite->bookings()->where('payment_status', 'paid');
+        $paid = $campsite->bookings()->whereIn('payment_status', ['paid', 'deposit_paid']);
 
         return view('owner.dashboard', [
             'lotsCount' => $campsite->lots()->count(),
             'activeLots' => $campsite->lots()->where('status', 'active')->count(),
             'bookingsCount' => $campsite->bookings()->count(),
             'upcoming' => $campsite->bookings()->whereIn('status', ['confirmed', 'checked_in'])->where('check_out', '>=', now())->count(),
-            'revenue' => (clone $paid)->sum('total'),
+            'revenue' => (float) (clone $paid)->sum(DB::raw('CASE WHEN paid_amount > 0 THEN paid_amount ELSE total END')),
             'bookings' => $bookings,
             'categories' => $campsite->categories,
         ]);

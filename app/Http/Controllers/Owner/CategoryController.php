@@ -20,8 +20,10 @@ class CategoryController extends Controller
 
     public function store(Request $request)
     {
+        $campsite = view()->shared('currentCampsite');
         $data = $this->validateData($request);
-        view()->shared('currentCampsite')->categories()->create($data);
+        $data['sort_order'] = ($campsite->categories()->max('sort_order') ?? 0) + 1;
+        $campsite->categories()->create($data);
 
         return back()->with('success', __('common.saved'));
     }
@@ -49,6 +51,18 @@ class CategoryController extends Controller
         return back()->with('success', __('common.deleted'));
     }
 
+    public function reorder(Request $request)
+    {
+        $campsite = view()->shared('currentCampsite');
+        $ids = $request->validate(['ids' => ['required', 'array'], 'ids.*' => ['integer']])['ids'];
+
+        foreach (array_values($ids) as $index => $id) {
+            CampLotCategory::where('id', $id)->where('campsite_id', $campsite->id)->update(['sort_order' => $index + 1]);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
     private function validateData(Request $request): array
     {
         $data = $request->validate([
@@ -56,10 +70,7 @@ class CategoryController extends Controller
             'name_ms' => ['nullable', 'string', 'max:80'],
             'description_en' => ['nullable', 'string'],
             'description_ms' => ['nullable', 'string'],
-            'sort_order' => ['nullable', 'integer'],
         ]);
-
-        $data['sort_order'] ??= 0;
 
         return $data;
     }

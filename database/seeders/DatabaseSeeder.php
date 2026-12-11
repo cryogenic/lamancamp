@@ -40,14 +40,14 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $facilityData = [
-            ['name_en' => 'Toilet', 'name_ms' => 'Tandas', 'icon' => '🚻'],
-            ['name_en' => 'Shower', 'name_ms' => 'Pancuran', 'icon' => '🚿'],
-            ['name_en' => 'Fire pit', 'name_ms' => 'Kawasan api unggun', 'icon' => '🔥'],
-            ['name_en' => 'Picnic table', 'name_ms' => 'Meja piknik', 'icon' => '🪑'],
-            ['name_en' => 'Power supply', 'name_ms' => 'Bekalan elektrik', 'icon' => '🔌'],
-            ['name_en' => 'Lake view', 'name_ms' => 'Pemandangan tasik', 'icon' => '🌊'],
-            ['name_en' => 'Parking', 'name_ms' => 'Parkir', 'icon' => '🚗'],
-            ['name_en' => 'WiFi', 'name_ms' => 'WiFi', 'icon' => '📶'],
+            ['name_en' => 'Toilet', 'name_ms' => 'Tandas', 'icon' => 'toilet'],
+            ['name_en' => 'Shower', 'name_ms' => 'Pancuran', 'icon' => 'shower'],
+            ['name_en' => 'Fire pit', 'name_ms' => 'Kawasan api unggun', 'icon' => 'fire'],
+            ['name_en' => 'Picnic table', 'name_ms' => 'Meja piknik', 'icon' => 'picnic'],
+            ['name_en' => 'Power supply', 'name_ms' => 'Bekalan elektrik', 'icon' => 'power'],
+            ['name_en' => 'Lake view', 'name_ms' => 'Pemandangan tasik', 'icon' => 'lake'],
+            ['name_en' => 'Parking', 'name_ms' => 'Parkir', 'icon' => 'parking'],
+            ['name_en' => 'WiFi', 'name_ms' => 'WiFi', 'icon' => 'wifi'],
         ];
         foreach ($facilityData as $facility) {
             Facility::firstOrCreate(['name_en' => $facility['name_en']], $facility);
@@ -115,6 +115,7 @@ class DatabaseSeeder extends Seeder
                     'caption' => $index === 0 ? 'Morning at the campsite' : 'By the water',
                     'alt' => $campsite->name,
                     'sort_order' => $index + 1,
+                    'is_main' => $index === 0,
                 ]);
             }
 
@@ -148,6 +149,8 @@ class DatabaseSeeder extends Seeder
                     'facilities' => ['Power supply', 'Shower', 'Lake view', 'Fire pit', 'Parking']],
             ];
 
+            $palette = ['#C09030', '#2F7D6D', '#3C6E9F', '#A8553A', '#7A5C9E', '#C06A2E'];
+
             foreach ($lots as $index => $lot) {
                 $model = CampLot::create([
                     'campsite_id' => $campsite->id,
@@ -162,6 +165,7 @@ class DatabaseSeeder extends Seeder
                     'deposit_amount' => $lot['deposit'],
                     'size_sqm' => '6m x 8m',
                     'shape' => 'rect',
+                    'color' => $palette[$index % count($palette)],
                     'coordinates' => $lot['coords'],
                     'status' => 'active',
                     'sort_order' => $index + 1,
@@ -180,7 +184,8 @@ class DatabaseSeeder extends Seeder
                 'guest_name' => $guest->name, 'guest_email' => $guest->email, 'guest_phone' => $guest->phone,
                 'check_in' => now()->addDays(5)->toDateString(), 'check_out' => now()->addDays(7)->toDateString(),
                 'nights' => 2, 'guests' => 4, 'subtotal' => 170, 'deposit' => 50, 'fees' => 0, 'total' => 220,
-                'status' => 'confirmed', 'payment_status' => 'paid', 'toyyibpay_refno' => 'DEMO-REF-001',
+                'status' => 'confirmed', 'payment_status' => 'paid', 'payment_option' => 'full',
+                'payable_amount' => 220, 'paid_amount' => 220, 'toyyibpay_refno' => 'DEMO-REF-001',
             ]);
             Payment::firstOrCreate(['bill_code' => 'DEMO-BILL-001'], [
                 'booking_id' => $booking->id, 'reference' => 'DEMO-REF-001', 'amount' => 220,
@@ -195,7 +200,8 @@ class DatabaseSeeder extends Seeder
                 'guest_name' => $guest->name, 'guest_email' => $guest->email, 'guest_phone' => $guest->phone,
                 'check_in' => now()->addDays(10)->toDateString(), 'check_out' => now()->addDays(12)->toDateString(),
                 'nights' => 2, 'guests' => 3, 'subtotal' => 420, 'deposit' => 120, 'fees' => 0, 'total' => 540,
-                'status' => 'pending_payment', 'payment_status' => 'unpaid',
+                'status' => 'pending_payment', 'payment_status' => 'unpaid', 'payment_option' => 'full',
+                'payable_amount' => 540, 'paid_amount' => 0,
             ]);
         }
 

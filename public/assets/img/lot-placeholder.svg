@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
+  <rect width="640" height="400" fill="#eef3f8"/>
+  <g fill="none" stroke="#9fb3c8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M250 250 L320 170 L390 250 Z" />
+    <rect x="275" y="250" width="90" height="60" />
+  </g>
+  <text x="320" y="335" text-anchor="middle" font-family="system-ui, sans-serif" font-size="22" fill="#6b7f95">No photo</text>
+</svg>

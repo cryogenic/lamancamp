@@ -9,7 +9,14 @@ class CampsiteImage extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['campsite_id', 'path', 'caption', 'alt', 'sort_order'];
+    protected $fillable = ['campsite_id', 'path', 'caption', 'alt', 'sort_order', 'is_main'];
+
+    protected function casts(): array
+    {
+        return [
+            'is_main' => 'boolean',
+        ];
+    }
 
     public function campsite()
     {

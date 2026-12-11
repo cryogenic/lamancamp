@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
 use App\Models\CampLot;
+use App\Models\CampLotBlock;
 use App\Models\Facility;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class LotController extends Controller
 {
@@ -15,7 +17,7 @@ class LotController extends Controller
 
         return view('owner.lots.index', [
             'campsite' => $campsite,
-            'lots' => $campsite->lots()->with(['category', 'facilities'])->get(),
+            'lots' => $campsite->lots()->with(['category', 'facilities'])->withCount('blocks')->get(),
         ]);
     }
 
@@ -27,15 +29,23 @@ class LotController extends Controller
             'lot' => new CampLot,
             'campsite' => $campsite,
             'categories' => $campsite->categories,
-            'facilities' => Facility::orderBy('sort_order')->get(),
+            'facilities' => Facility::availableFor($campsite)->orderBy('sort_order')->orderBy('name_en')->get(),
         ]);
     }
 
     public function store(Request $request)
     {
+        $campsite = view()->shared('currentCampsite');
         $data = $this->validateData($request);
-        $lot = view()->shared('currentCampsite')->lots()->create($data);
+        $data['sort_order'] = ($campsite->lots()->max('sort_order') ?? 0) + 1;
+        $lot = $campsite->lots()->create($data);
         $lot->facilities()->sync($request->input('facilities', []));
+
+        if ($request->hasFile('photo')) {
+            $file = $request->file('photo');
+            $path = $file->storeAs('lots/'.$campsite->id, uniqid('lot_').'.'.$file->getClientOriginalExtension(), 'public');
+            $lot->update(['photo_path' => $path]);
+        }
 
         return redirect()->route('owner.lots.index')->with('success', __('common.saved'));
     }
@@ -46,18 +56,28 @@ class LotController extends Controller
         $campsite = view()->shared('currentCampsite');
 
         return view('owner.lots.form', [
-            'lot' => $lot->load('facilities'),
+            'lot' => $lot->load(['facilities', 'blocks']),
             'campsite' => $campsite,
             'categories' => $campsite->categories,
-            'facilities' => Facility::orderBy('sort_order')->get(),
+            'facilities' => Facility::availableFor($campsite)->orderBy('sort_order')->orderBy('name_en')->get(),
         ]);
     }
 
     public function update(Request $request, CampLot $lot)
     {
         $this->ensureOwnership($lot);
+        $campsite = view()->shared('currentCampsite');
         $lot->update($this->validateData($request));
         $lot->facilities()->sync($request->input('facilities', []));
+
+        if ($request->hasFile('photo')) {
+            if ($lot->photo_path) {
+                Storage::disk('public')->delete($lot->photo_path);
+            }
+            $file = $request->file('photo');
+            $path = $file->storeAs('lots/'.$campsite->id, uniqid('lot_').'.'.$file->getClientOriginalExtension(), 'public');
+            $lot->update(['photo_path' => $path]);
+        }
 
         return redirect()->route('owner.lots.index')->with('success', __('common.saved'));
     }
@@ -65,9 +85,58 @@ class LotController extends Controller
     public function destroy(CampLot $lot)
     {
         $this->ensureOwnership($lot);
+        if ($lot->photo_path) {
+            Storage::disk('public')->delete($lot->photo_path);
+        }
         $lot->delete();
 
         return back()->with('success', __('common.deleted'));
+    }
+
+    public function toggle(CampLot $lot)
+    {
+        $this->ensureOwnership($lot);
+        $lot->update(['status' => $lot->status === 'active' ? 'maintenance' : 'active']);
+
+        return back()->with('success', __('common.saved'));
+    }
+
+    public function storeBlock(Request $request, CampLot $lot)
+    {
+        $this->ensureOwnership($lot);
+
+        $data = $request->validate([
+            'start_date' => ['required', 'date'],
+            'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+            'reason' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $lot->blocks()->create($data);
+
+        return back()->with('success', __('owner.block_saved'));
+    }
+
+    public function destroyBlock(CampLot $lot, CampLotBlock $block)
+    {
+        $this->ensureOwnership($lot);
+        if ($block->camp_lot_id !== $lot->id) {
+            abort(404);
+        }
+        $block->delete();
+
+        return back()->with('success', __('common.deleted'));
+    }
+
+    public function reorder(Request $request)
+    {
+        $campsite = view()->shared('currentCampsite');
+        $ids = $request->validate(['ids' => ['required', 'array'], 'ids.*' => ['integer']])['ids'];
+
+        foreach (array_values($ids) as $index => $id) {
+            CampLot::where('id', $id)->where('campsite_id', $campsite->id)->update(['sort_order' => $index + 1]);
+        }
+
+        return response()->json(['ok' => true]);
     }
 
     private function validateData(Request $request): array
@@ -85,13 +154,13 @@ class LotController extends Controller
             'size_sqm' => ['nullable', 'string', 'max:30'],
             'shape' => ['required', 'in:rect,polygon'],
             'status' => ['required', 'in:active,maintenance'],
-            'sort_order' => ['nullable', 'integer'],
             'facilities' => ['nullable', 'array'],
             'facilities.*' => ['exists:facilities,id'],
+            'photo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
         $data['deposit_amount'] ??= 0;
-        $data['sort_order'] ??= 0;
+        unset($data['photo']);
 
         return $data;
     }

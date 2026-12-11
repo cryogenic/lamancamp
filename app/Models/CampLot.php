@@ -14,7 +14,7 @@ class CampLot extends Model
     protected $fillable = [
         'campsite_id', 'category_id', 'code', 'name_en', 'name_ms',
         'description_en', 'description_ms', 'capacity', 'price_per_night',
-        'deposit_amount', 'size_sqm', 'shape', 'coordinates', 'status', 'sort_order',
+        'deposit_amount', 'size_sqm', 'shape', 'color', 'photo_path', 'coordinates', 'status', 'sort_order',
     ];
 
     protected function casts(): array
@@ -58,15 +58,44 @@ class CampLot extends Model
         return $this->hasMany(Booking::class);
     }
 
+    public function blocks()
+    {
+        return $this->hasMany(CampLotBlock::class)->orderBy('start_date');
+    }
+
     /**
-     * Lots with no confirmed/pending booking overlapping the given dates.
+     * Lots that are active and have no booking or manual block overlapping the dates.
      */
     public function scopeAvailableBetween(Builder $query, string $checkIn, string $checkOut): Builder
     {
-        return $query->where('status', 'active')->whereDoesntHave('bookings', function (Builder $q) use ($checkIn, $checkOut) {
-            $q->whereIn('status', ['pending_payment', 'confirmed', 'checked_in'])
-                ->where('check_in', '<', $checkOut)
-                ->where('check_out', '>', $checkIn);
-        });
+        return $query->where('status', 'active')
+            ->whereDoesntHave('bookings', function (Builder $q) use ($checkIn, $checkOut) {
+                $q->whereIn('status', ['pending_payment', 'confirmed', 'checked_in'])
+                    ->where('check_in', '<', $checkOut)
+                    ->where('check_out', '>', $checkIn);
+            })
+            ->whereDoesntHave('blocks', function (Builder $q) use ($checkIn, $checkOut) {
+                $q->where('start_date', '<', $checkOut)
+                    ->where('end_date', '>=', $checkIn);
+            });
+    }
+
+    public function isBlockedOn(string $date): bool
+    {
+        return $this->blocks->contains(fn (CampLotBlock $block) => $block->covers($date));
+    }
+
+    public function upcomingBlocks()
+    {
+        return $this->blocks()->where('end_date', '>=', now()->toDateString())->get();
+    }
+
+    public function photoUrl(): string
+    {
+        if ($this->photo_path) {
+            return asset('storage/'.ltrim($this->photo_path, '/'));
+        }
+
+        return asset('assets/img/lot-placeholder.svg');
     }
 }

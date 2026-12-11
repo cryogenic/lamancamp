@@ -28,6 +28,13 @@
                 @endif
                 <div class="divider" style="margin:12px 0;"></div>
                 <div class="flex-between"><span>{{ __('booking.total') }}</span><strong class="text-gold" style="font-size:24px;">RM{{ number_format($booking->total, 2) }}</strong></div>
+                @if (! $booking->isPaid() && $booking->payment_option === 'deposit')
+                    <div class="flex-between mt-1"><span>{{ __('booking.payable_now') }}</span><strong>RM{{ number_format($booking->payableAmount(), 2) }}</strong></div>
+                @endif
+                @if ($booking->isPaid() && $booking->balanceDue() > 0)
+                    <div class="flex-between mt-1"><span>{{ __('payment.total_paid') }}</span><strong>RM{{ number_format($booking->paidAmount(), 2) }}</strong></div>
+                    <div class="flex-between mt-1"><span>{{ __('booking.balance_due') }}</span><strong>RM{{ number_format($booking->balanceDue(), 2) }}</strong></div>
+                @endif
 
                 @if (! $booking->isPaid())
                     <div class="divider"></div>
@@ -49,6 +56,9 @@
                     @endif
                 @else
                     <div class="flash flash-success mt-2">{{ __('payment.paid_thanks') }}</div>
+                    <div class="mt-2">
+                        <a href="{{ route('bookings.receipt', $booking) }}" class="btn btn-gold">↓ {{ __('payment.download_receipt') }}</a>
+                    </div>
                 @endif
             </div>
         </div>
