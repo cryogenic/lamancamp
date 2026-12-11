@@ -287,3 +287,8 @@ Rekod setiap langkah pembangunan. Format: `[YYYY-MM-DD HH:MM] status — ringkas
 - Lukis segi empat dan poligon, kemudian seret poligon: berjaya. Peta awam memaparkan warna padu yang sama.
 - Data demo dikembalikan ke palet dan koordinat asal selepas ujian.
 - `php artisan test`: **21 passed, 209 assertions**; PHP lint, `route:list`, `migrate:status`: OK.
+
+### [09:10] done — Commit & push
+- Commit `d8cadf5` — "Complete owner tools, cart and movable coloured site map" (64 fail, 5,130 tambahan).
+- Push ke `origin/main` berjaya (`48eaac9..d8cadf5`).
+- `git status` bersih selepas commit dan push.
